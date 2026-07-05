@@ -1,0 +1,64 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Flash Sale Engine with Admin Reset Capability
+
+Resources:
+  FlashSaleTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+
+  FlashSaleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 30
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref FlashSaleTable
+      Policies:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+                - dynamodb:PutItem
+                - dynamodb:GetItem
+                - dynamodb:Scan
+                - dynamodb:DeleteItem
+              Resource: !GetAtt FlashSaleTable.Arn
+      Events:
+        BuyApi:
+          Type: Api
+          Properties:
+            Path: /buy
+            Method: post
+        GetInventoryApi:
+          Type: Api
+          Properties:
+            Path: /inventory
+            Method: get
+        ResetApi:
+          Type: Api
+          Properties:
+            Path: /reset
+            Method: post
+
+  ServerlessRestApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Cors: "'*'"
+
+Outputs:
+  FlashSaleEndpoint:
+    Description: "Base API URL"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"

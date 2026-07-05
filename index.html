@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>⚡ Flash Sale Portal</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #121212; color: #fff; padding: 50px; }
+        .card { background: #1e1e1e; padding: 30px; border-radius: 12px; display: inline-block; border: 1px solid #333; }
+        h1 { color: #ff9900; }
+        .stock-badge { font-size: 24px; color: #00ffcc; background: #00332c; padding: 10px 20px; border-radius: 20px; display: inline-block; margin: 20px 0; }
+        button { background: #ff9900; color: #000; border: none; padding: 15px 40px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Wireless Earbuds Pro</h1>
+        <div class="stock-badge">Stock Left: <span id="stock-count">Loading...</span></div>
+        <br>
+        <button onclick="triggerPurchase()">⚡ BUY NOW</button>
+    </div>
+
+    <script>
+        const API_BASE_URL = "https://b4ij0bsfz2.execute-api.us-east-1.amazonaws.com/Prod";
+        const currentUserId = "user_" + Math.floor(Math.random() * 100000);
+
+        async function checkInventory() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/inventory`);
+                const data = await response.json();
+                document.getElementById('stock-count').innerText = data.stock;
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function triggerPurchase() {
+            alert("Button clicked! Sending request to AWS for user: " + currentUserId);
+            try {
+                const response = await fetch(`${API_BASE_URL}/buy`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUserId })
+                });
+                const data = await response.json();
+                alert("Response: " + data.message);
+                await checkInventory();
+            } catch (err) {
+                alert("Network error: " + err);
+            }
+        }
+
+        checkInventory();
+    </script>
+</body>
+</html>
